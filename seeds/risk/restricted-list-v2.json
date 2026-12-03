@@ -1,0 +1,5 @@
+{
+  "version": "v2",
+  "description": "Lista restrictiva ficticia v2: agrega un documento para el caso CU-RIE-2.",
+  "documents": ["00000001", "00000002", "00000003"]
+}
