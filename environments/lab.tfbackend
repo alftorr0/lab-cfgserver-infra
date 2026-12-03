@@ -1,0 +1,8 @@
+# Backend de todas las capas, salvo el primer paso de 00-bootstrap (std-terraform-structure R08).
+# El bucket lo crea 00-bootstrap. La llave (key) la agrega scripts/plan.ps1 según la capa y
+# el escenario, para que nadie la escriba a mano y pise el estado de otra capa.
+# Es el único lugar con el número de cuenta escrito (R15).
+bucket       = "cfgserver-tfstate-262477219356"
+region       = "us-east-1"
+use_lockfile = true
+encrypt      = true

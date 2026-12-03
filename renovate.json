@@ -1,0 +1,62 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Actualizaciones de lab-cfgserver-infra. Se moverá a extends de lab-cfgserver-workflows/renovate/default.json cuando exista (T13).",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "America/Lima",
+  "baseBranchPatterns": [
+    "develop"
+  ],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "description": "Provider de AWS: lock file de cada capa en un solo PR.",
+      "matchManagers": [
+        "terraform"
+      ],
+      "groupName": "provider aws",
+      "matchPackageNames": [
+        "hashicorp/aws"
+      ]
+    },
+    {
+      "description": "Herramientas de validación: tflint, su plugin y trivy en un solo PR.",
+      "matchDepNames": [
+        "ghcr.io/terraform-linters/tflint",
+        "aquasec/trivy",
+        "terraform-linters/tflint-ruleset-aws"
+      ],
+      "groupName": "herramientas de validación"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Imágenes de Docker fijadas en scripts/validar.ps1 (imagen:versión@digest).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^scripts/.+\\.ps1$/"
+      ],
+      "matchStrings": [
+        "'(?<depName>[a-z0-9./-]+):(?<currentValue>[^@']+)@(?<currentDigest>sha256:[a-f0-9]{64})'"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Plugin AWS de tflint en .tflint.hcl.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.tflint\\.hcl$/"
+      ],
+      "matchStrings": [
+        "version\\s*=\\s*\"(?<currentValue>[^\"]+)\"\\s*\\n\\s*source\\s*=\\s*\"github.com/(?<depName>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ]
+}

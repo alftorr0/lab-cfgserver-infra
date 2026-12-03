@@ -1,0 +1,14 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/spec/v2.0.0.html).
+
+## [Sin publicar]
+
+### Agregado
+
+- 01/12/2026: capas 00-bootstrap a 04-services, módulo ecs-service, escenarios pub y priv, datos de ejemplo y scripts de validación, plan, aplicación y carga de datos (T05). Solo validado en local; nada aplicado en AWS.
+- 02/12/2026: `renovate.json` para el provider de AWS, el plugin de tflint y las imágenes de validación; `wait_for_steady_state` en el módulo ecs-service, para que el apply falle si el circuit breaker revierte.
+
+### Cambiado
+
+- 02/12/2026: imágenes de tflint (v0.66.0) y trivy (0.77.0) fijadas por digest en `scripts/validar.ps1`.
