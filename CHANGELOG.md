@@ -11,4 +11,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ### Cambiado
 
+- 05/12/2026: rol OIDC `ghseed` en 01-platform para que el job `seed` de `terraform-deploy` cargue los datos de ejemplo después de 03-data; antes se cargaban desde tu máquina. Solo escribe ítems en la tabla de productos y archivos en `risk/` y `pricing/` del bucket de datos.
+
 - 02/12/2026: imágenes de tflint (v0.66.0) y trivy (0.77.0) fijadas por digest en `scripts/validar.ps1`.

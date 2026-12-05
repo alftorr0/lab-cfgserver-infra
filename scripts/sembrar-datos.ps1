@@ -2,8 +2,9 @@
 .SYNOPSIS
   Carga los datos de ejemplo de seeds/ en la tabla de productos y en el bucket de datos.
 .DESCRIPTION
-  Se ejecuta después de aplicar 03-data (T17). Usa tu perfil AWS: no es parte del
-  pipeline, porque el rol de apply no escribe datos. Los valores son ficticios.
+  Se ejecuta después de aplicar 03-data (T17). Lo corre el job seed de
+  terraform-deploy con el rol ghseed, que solo puede escribir estos datos: el rol
+  de apply no escribe datos. Los valores son ficticios.
 .EXAMPLE
   ./scripts/sembrar-datos.ps1 -Scenario pub
 #>
