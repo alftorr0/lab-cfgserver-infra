@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------
-# Resumen: proveedor OIDC de GitHub y los tres roles que asumen los workflows.
+# Resumen: proveedor OIDC de GitHub y los cuatro roles que asumen los workflows.
 # Propósito: que GitHub Actions entre a AWS con credenciales temporales, sin
 #            access keys, y que cada workflow tenga solo el permiso de su trabajo:
 #              - ecr-push: image-build e image-promote publican imágenes.
@@ -7,6 +7,9 @@
 #              - tf-apply: terraform-deploy, job apply. Escribe solo recursos del
 #                          laboratorio de las capas 02 a 04, y crea task roles solo
 #                          con el permissions boundary obligatorio.
+#              - seed:     terraform-deploy, job seed. Carga los datos de ejemplo
+#                          después del apply de 03-data. Separado de tf-apply para
+#                          que el rol que cambia infraestructura no escriba datos.
 # Cómo encaja: esta capa la aplica tu máquina, porque estos roles todavía no existen
 #              cuando arranca el laboratorio. Ningún rol de aquí puede modificarse a
 #              sí mismo: viven en /cfgserver-cicd/, fuera del alcance del rol de apply.
@@ -49,6 +52,7 @@ data "aws_iam_policy_document" "github_trust" {
     ecr_push = local.ecr_push_subjects
     tf_plan  = ["${local.infra_repo_subject}:ref:refs/heads/develop"]
     tf_apply = ["${local.infra_repo_subject}:environment:${var.deploy_environment}"]
+    seed     = ["${local.infra_repo_subject}:environment:${var.deploy_environment}"]
   }
 
   statement {
@@ -103,6 +107,7 @@ resource "aws_iam_role" "github" {
     ecr_push = "Publica imágenes en ECR desde develop y main de los repos de código."
     tf_plan  = "terraform-deploy, job plan: solo lectura del laboratorio y del estado, más el lock."
     tf_apply = "terraform-deploy, job apply: capas 02 a 04, solo desde el environment de GitHub con revisores."
+    seed     = "terraform-deploy, job seed: carga los datos de ejemplo de 03-data, solo desde el environment de GitHub con revisores."
   }
 
   name               = "cfgserver-iam-role-gh${replace(each.key, "_", "")}-sbx-01"
@@ -412,4 +417,30 @@ resource "aws_iam_role_policy" "terraform_write" {
   name   = "apply-cfgserver-layers"
   role   = aws_iam_role.github["tf_apply"].id
   policy = data.aws_iam_policy_document.terraform_write.json
+}
+
+# ---------------------------------------------------------------- carga de datos (solo seed)
+
+# Lo mismo que hace scripts/sembrar-datos.ps1: escribe ítems en la tabla de productos
+# y archivos en risk/ y pricing/ del bucket de datos. No lee, no borra y no toca la
+# configuración de la tabla ni del bucket. El bucket usa SSE-S3, así que no hace
+# falta permiso de KMS.
+data "aws_iam_policy_document" "seed" {
+  statement {
+    sid       = "PutProducts"
+    actions   = ["dynamodb:PutItem"]
+    resources = ["arn:${local.partition}:dynamodb:${var.region}:${local.account_id}:table/cfgserver-dynam-table-products-*"]
+  }
+
+  statement {
+    sid       = "PutReferenceFiles"
+    actions   = ["s3:PutObject"]
+    resources = ["${local.data_bucket_arn}/risk/*", "${local.data_bucket_arn}/pricing/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "seed" {
+  name   = "seed-cfgserver-data"
+  role   = aws_iam_role.github["seed"].id
+  policy = data.aws_iam_policy_document.seed.json
 }

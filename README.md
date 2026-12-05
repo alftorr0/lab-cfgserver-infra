@@ -15,7 +15,7 @@ Las carpetas numeradas son **capas**: cada una agrupa recursos que cambian al mi
 | Carpeta | Qué crea | Quién la aplica | Cambia |
 |---|---|---|---|
 | `00-bootstrap/` | El bucket S3 del estado de Terraform | Tú, desde tu máquina, una sola vez | Nunca |
-| `01-platform/` | Repos de ECR, cluster de ECS, namespaces de Service Connect, log groups, security groups, execution role, permissions boundary, proveedor OIDC de GitHub y los tres roles del pipeline | Tú, desde tu máquina: crea los roles que el pipeline necesita | Casi nunca |
+| `01-platform/` | Repos de ECR, cluster de ECS, namespaces de Service Connect, log groups, security groups, execution role, permissions boundary, proveedor OIDC de GitHub y los cuatro roles del pipeline | Tú, desde tu máquina: crea los roles que el pipeline necesita | Casi nunca |
 | `02-config-server/` | El Config Server del escenario y los parámetros de plataforma PS-01 a PS-04; en `priv`, el secreto vacío del token | `terraform-deploy` (desde T17) | Versión nueva del Config Server |
 | `03-data/` | Tablas de DynamoDB, bucket de datos, cola SQS y PS-05 | `terraform-deploy` | Rara vez: guardan datos |
 | `04-services/` | Los microservicios del escenario, cada uno con su task role | `terraform-deploy` | Cada versión nueva de un servicio |
@@ -54,17 +54,18 @@ Nada se aplica sin plan revisado y sin confirmación (std-terraform-structure R2
 1. **00-bootstrap**, una vez, desde tu máquina: `terraform init` y `terraform apply` con estado local; luego renombra `backend.tf.example` a `backend.tf` y ejecuta `terraform init -migrate-state` (ver el archivo).
 2. **01-platform**, desde tu máquina: `$env:TF_VAR_admin_cidr = "<tu IP>/32"`, `./scripts/plan.ps1 -Layer 01-platform`, revisas el resumen y `./scripts/aplicar.ps1 -Layer 01-platform`.
 3. Primer `image-build` de los cinco repos de código (T16) y reemplazo de `pending-t16` por los SHA en `pub.tfvars`.
-4. **02, 03 y 04**, por el pipeline: el merge en `develop` dispara `terraform-deploy`; el job `plan` usa el rol de solo lectura y el job `apply` espera tu aprobación en el environment `dev`. Después de 03, `./scripts/sembrar-datos.ps1 -Scenario pub`.
+4. **02, 03 y 04**, por el pipeline: el merge en `develop` dispara `terraform-deploy`; el job `plan` usa el rol de solo lectura y el job `apply` espera tu aprobación en el environment `dev`. La capa 03 se lanza a mano (`workflow_dispatch`) porque su código ya está en `develop`; después del `apply`, el job `seed` corre `scripts/sembrar-datos.ps1 -Scenario pub` con el rol `ghseed`.
 
 Escenario B: lo mismo con `priv`. `02-config-server` arranca con `config_server_desired_count = 0`; cargas el token con `aws secretsmanager put-secret-value` y subes a 1.
 
-### Los tres roles del pipeline
+### Los cuatro roles del pipeline
 
 | Rol | Quién lo asume | Qué puede hacer |
 |---|---|---|
 | `ghecrpush` | `image-build` e `image-promote`, desde `develop` y `main` de los cinco repos de código | Publicar imágenes y agregar tags en los cinco repos de ECR |
 | `ghtfplan` | `terraform-deploy`, job `plan`, desde `develop` de este repo | Leer los recursos del laboratorio y el estado; escribir solo el archivo de bloqueo |
 | `ghtfapply` | `terraform-deploy`, job `apply`, solo desde el environment `dev` | Crear y cambiar recursos de las capas 02 a 04. Crea task roles solo con el permissions boundary obligatorio, y no puede tocar los roles de esta capa ni quitar el boundary |
+| `ghseed` | `terraform-deploy`, job `seed`, solo desde el environment `dev` | Cargar los datos de ejemplo: `dynamodb:PutItem` en la tabla de productos y `s3:PutObject` en `risk/` y `pricing/` del bucket de datos. Separado de `ghtfapply` para que el rol que cambia infraestructura no escriba datos |
 
 ## Glosario
 
@@ -75,7 +76,7 @@ Escenario B: lo mismo con `priv`. `02-config-server` arranca con `config_server_
 | Escenario | Variante del laboratorio con su propio estado | `pub` y `priv` | El mismo script con otro archivo de configuración |
 | Data source | Consulta de solo lectura a algo que ya existe | `data "aws_ecs_cluster" "main"` | Un `get()` a una API |
 | Permissions boundary | Techo de permisos de un rol: aunque su política diga más, no puede salir de él | `cfgserver-iam-polic-taskboundary-sbx-01` | Un decorador que filtra lo que la función puede hacer |
-| OIDC | GitHub entrega un token temporal que AWS cambia por credenciales de un rol | Los tres roles `gh*` | Un login que vence solo |
+| OIDC | GitHub entrega un token temporal que AWS cambia por credenciales de un rol | Los cuatro roles `gh*` | Un login que vence solo |
 | `image_tag` | La versión de la imagen que corre un servicio | `pending-t16` hasta el primer build | El número de versión en `requirements.txt` |
 | Task role y execution role | El primero lo usa el código; el segundo, ECS para arrancar la task | Uno por servicio; uno compartido | Credenciales de la aplicación frente a las del instalador |
 
