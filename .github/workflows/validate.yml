@@ -4,7 +4,7 @@
 #              errores de formato, de sintaxis, malas prácticas o hallazgos de
 #              seguridad CRITICAL. No usa credenciales ni toca AWS.
 # Cómo encaja: llama a terraform-validate de lab-cfgserver-workflows, fijado por
-#              SHA del tag v1.0.0. Renovate propone las versiones nuevas por PR.
+#              SHA del tag v1.6.1. Renovate propone las versiones nuevas por PR.
 # Referencias: std-github-actions R02, R09; std-git-repo-structure 4.4 y 4.6.
 # -----------------------------------------------------------------------------
 name: validate
@@ -25,6 +25,6 @@ jobs:
     name: Terraform
     permissions:
       contents: read
-    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-validate.yml@1c4929ed916496e29df70a98cdd548b6a2e46cb1 # v1.0.0
+    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-validate.yml@998de24f38445d747ee0efe96e55e7b7fd720208 # v1.6.1
     with:
       directories: "00-bootstrap 01-platform 02-config-server 03-data 04-services modules/ecs-service"
