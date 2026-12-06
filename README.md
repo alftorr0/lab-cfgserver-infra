@@ -52,9 +52,9 @@ Las tags comunes (`env`, `provisioner`, `assetid`, `owner`, `createdby`, `expdat
 Nada se aplica sin plan revisado y sin confirmación (std-terraform-structure R25).
 
 1. **00-bootstrap**, una vez, desde tu máquina: `terraform init` y `terraform apply` con estado local; luego renombra `backend.tf.example` a `backend.tf` y ejecuta `terraform init -migrate-state` (ver el archivo).
-2. **01-platform**, desde tu máquina: `$env:TF_VAR_admin_cidr = "<tu IP>/32"`, `./scripts/plan.ps1 -Layer 01-platform`, revisas el resumen y `./scripts/aplicar.ps1 -Layer 01-platform`.
+2. **01-platform**, desde tu máquina: `$env:TF_VAR_admin_cidr = "<tu IP>/32"`, `./scripts/plan.ps1 -Layer 01-platform`, revisas el resumen y `./scripts/aplicar.ps1 -Layer 01-platform`. Con los ARN que imprime `github_role_arns`, crea en este repo las variables `AWS_ROLE_TF_PLAN`, `AWS_ROLE_TF_APPLY` y `AWS_ROLE_SEED` (no son secretos). Hasta entonces, `deploy.yml` se salta solo. El environment `dev` debe existir antes, con tu usuario como revisor obligatorio y solo la rama `develop` habilitada.
 3. Primer `image-build` de los cinco repos de código (T16) y reemplazo de `pending-t16` por los SHA en `pub.tfvars`.
-4. **02, 03 y 04**, por el pipeline: el merge en `develop` dispara `terraform-deploy`; el job `plan` usa el rol de solo lectura y el job `apply` espera tu aprobación en el environment `dev`. La capa 03 se lanza a mano (`workflow_dispatch`) porque su código ya está en `develop`; después del `apply`, el job `seed` corre `scripts/sembrar-datos.ps1 -Scenario pub` con el rol `ghseed`.
+4. **02, 03 y 04**, por el pipeline: el merge en `develop` dispara `terraform-deploy`; el job `plan` usa el rol de solo lectura y el job `apply` espera tu aprobación en el environment `dev`. La capa 03 se lanza a mano (`workflow_dispatch` de `deploy.yml`, con la casilla de datos marcada) porque su código ya está en `develop`; después del `apply`, el job `seed` corre `scripts/sembrar-datos.ps1 -Scenario pub` con el rol `ghseed`.
 
 Escenario B: lo mismo con `priv`. `02-config-server` arranca con `config_server_desired_count = 0`; cargas el token con `aws secretsmanager put-secret-value` y subes a 1.
 
