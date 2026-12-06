@@ -1,0 +1,111 @@
+# -----------------------------------------------------------------------------
+# Resumen:     despliega las capas 02 a 04 en dev, con tu aprobación.
+# Propósito:   que la infraestructura del laboratorio cambie solo desde el
+#              pipeline, sobre un plan que una persona revisó y aprobó.
+# Cómo encaja: llama a terraform-deploy de lab-cfgserver-workflows, fijado por
+#              SHA del tag v1.2.0, una vez por capa y escenario. Al integrar en
+#              develop recorre 02 -> 03 -> 04; a mano corre la capa que elijas.
+#              Las capas 00 y 01 se aplican desde tu máquina (ADR-005).
+# Referencias: std-github-actions R12, R15 y R16; bitácora ADR-005.
+# -----------------------------------------------------------------------------
+name: deploy
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "02-config-server/**"
+      - "03-data/**"
+      - "04-services/**"
+      - "modules/**"
+      - "environments/**"
+  # Para una capa sin cambio que proponer, o para volver a cargar los datos.
+  workflow_dispatch:
+    inputs:
+      layer:
+        description: "Capa a desplegar"
+        type: choice
+        options: [02-config-server, 03-data, 04-services]
+      scenario:
+        description: "Escenario"
+        type: choice
+        options: [pub, priv]
+      seed:
+        description: "Cargar los datos de ejemplo (solo 03-data)"
+        type: boolean
+        default: false
+
+# Sin permisos por defecto: cada job pide solo lo que usa (R01).
+permissions: {}
+
+# Nunca dos despliegues a la vez: se pisarían el estado (R12).
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+# Los ARN de los roles son variables del repo, no secretos. Mientras no existan
+# (antes de H1), todos los jobs se saltan y el workflow no toca AWS (R16).
+jobs:
+  config-server:
+    name: "02-config-server"
+    if: >-
+      vars.AWS_ROLE_TF_PLAN != '' && github.ref == 'refs/heads/develop' &&
+      (github.event_name == 'push' || inputs.layer == '02-config-server')
+    strategy:
+      max-parallel: 1
+      matrix:
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-deploy.yml@bddf88c874f4935857ec9af61049371bfa5ea19f # v1.2.0
+    with:
+      layer: 02-config-server
+      scenario: ${{ matrix.scenario }}
+      plan-role: ${{ vars.AWS_ROLE_TF_PLAN }}
+      apply-role: ${{ vars.AWS_ROLE_TF_APPLY }}
+
+  data:
+    name: "03-data"
+    needs: config-server
+    if: >-
+      !cancelled() && !failure() &&
+      vars.AWS_ROLE_TF_PLAN != '' && github.ref == 'refs/heads/develop' &&
+      (github.event_name == 'push' || inputs.layer == '03-data')
+    strategy:
+      max-parallel: 1
+      matrix:
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-deploy.yml@bddf88c874f4935857ec9af61049371bfa5ea19f # v1.2.0
+    with:
+      layer: 03-data
+      scenario: ${{ matrix.scenario }}
+      plan-role: ${{ vars.AWS_ROLE_TF_PLAN }}
+      apply-role: ${{ vars.AWS_ROLE_TF_APPLY }}
+      # Al integrar: carga los datos solo si la capa se aplicó. A mano: si lo pides.
+      seed: ${{ github.event_name == 'push' && 'after-apply' || (inputs.seed && 'always' || 'none') }}
+      seed-role: ${{ vars.AWS_ROLE_SEED }}
+
+  services:
+    name: "04-services"
+    needs: data
+    if: >-
+      !cancelled() && !failure() &&
+      vars.AWS_ROLE_TF_PLAN != '' && github.ref == 'refs/heads/develop' &&
+      (github.event_name == 'push' || inputs.layer == '04-services')
+    strategy:
+      max-parallel: 1
+      matrix:
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-deploy.yml@bddf88c874f4935857ec9af61049371bfa5ea19f # v1.2.0
+    with:
+      layer: 04-services
+      scenario: ${{ matrix.scenario }}
+      plan-role: ${{ vars.AWS_ROLE_TF_PLAN }}
+      apply-role: ${{ vars.AWS_ROLE_TF_APPLY }}
