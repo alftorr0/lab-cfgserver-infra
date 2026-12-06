@@ -31,7 +31,7 @@ variable "scenario" {
 }
 
 variable "availability_zones" {
-  description = "Zonas donde corren las tasks. Dos zonas en subnets públicas (design.md del laboratorio, sección 3.2)."
+  description = "Zonas donde corren las tasks. Dos zonas en subnets públicas (specs/design.md del laboratorio, sección 4.2)."
   type        = list(string)
 
   validation {
