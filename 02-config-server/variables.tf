@@ -21,12 +21,12 @@ variable "expiration_date" {
 }
 
 variable "scenario" {
-  description = "Escenario del laboratorio: pub (repo de propiedades público) o priv (privado)."
+  description = "Escenario del laboratorio. Solo pub desde ADR-024: el valor se conserva en nombres y llaves de estado."
   type        = string
 
   validation {
-    condition     = contains(["pub", "priv"], var.scenario)
-    error_message = "scenario debe ser pub o priv."
+    condition     = var.scenario == "pub"
+    error_message = "scenario debe ser pub (el escenario priv se retiró, ADR-024)."
   }
 }
 
@@ -66,19 +66,8 @@ variable "properties_repo_url" {
   }
 }
 
-variable "private_repo" {
-  description = "true si el repo de propiedades es privado: crea el secreto vacío del token y lo inyecta en el contenedor (escenario B)."
-  type        = bool
-}
-
-variable "git_username" {
-  description = "Usuario de GitHub con el que el Config Server lee el repo privado (TD-12). null en el escenario público."
-  type        = string
-  default     = null
-}
-
 variable "config_server_desired_count" {
-  description = "Tasks del Config Server. 0 en priv hasta cargar el token a mano; luego 1 (T20)."
+  description = "Tasks del Config Server."
   type        = number
 }
 

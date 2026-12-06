@@ -4,16 +4,16 @@ output "products_table_name" {
 }
 
 output "quotations_table_name" {
-  description = "Tabla de cotizaciones (solo escenario público)."
-  value       = var.journey_data_enabled ? aws_dynamodb_table.quotations[0].name : null
+  description = "Tabla de cotizaciones."
+  value       = aws_dynamodb_table.quotations.name
 }
 
 output "data_bucket_name" {
-  description = "Bucket de datos de referencia (solo escenario público). Se carga desde seeds/risk y seeds/pricing."
-  value       = var.journey_data_enabled ? aws_s3_bucket.data[0].id : null
+  description = "Bucket de datos de referencia. Se carga desde seeds/risk y seeds/pricing."
+  value       = aws_s3_bucket.data.id
 }
 
 output "queue_url" {
-  description = "URL de la cola quotation-issued (solo escenario público)."
-  value       = var.journey_data_enabled ? aws_sqs_queue.quotation_issued[0].url : null
+  description = "URL de la cola quotation-issued."
+  value       = aws_sqs_queue.quotation_issued.url
 }

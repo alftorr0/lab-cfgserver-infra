@@ -19,7 +19,7 @@ locals {
   queue_name       = "cfgserver-sqs-queue-quotation-issued-${var.scenario}-sbx-01"
 }
 
-# Catálogo de productos: lo lee product-service, en los dos escenarios.
+# Catálogo de productos: lo lee product-service.
 # Laboratorio: sin PITR ni KMS propio; los datos son de ejemplo y se recargan desde seeds/.
 #trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
@@ -48,8 +48,6 @@ resource "aws_dynamodb_table" "products" {
 #trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "quotations" {
-  count = var.journey_data_enabled ? 1 : 0
-
   name         = local.quotations_table
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "number"
@@ -81,8 +79,6 @@ resource "aws_dynamodb_table" "quotations" {
 #trivy:ignore:AVD-AWS-0090
 #trivy:ignore:AVD-AWS-0132
 resource "aws_s3_bucket" "data" {
-  count = var.journey_data_enabled ? 1 : 0
-
   bucket        = local.data_bucket
   force_destroy = true # Laboratorio: el destroy de T24 lo vacía.
 
@@ -93,9 +89,7 @@ resource "aws_s3_bucket" "data" {
 }
 
 resource "aws_s3_bucket_public_access_block" "data" {
-  count = var.journey_data_enabled ? 1 : 0
-
-  bucket                  = aws_s3_bucket.data[0].id
+  bucket                  = aws_s3_bucket.data.id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -103,9 +97,7 @@ resource "aws_s3_bucket_public_access_block" "data" {
 }
 
 resource "aws_s3_bucket_ownership_controls" "data" {
-  count = var.journey_data_enabled ? 1 : 0
-
-  bucket = aws_s3_bucket.data[0].id
+  bucket = aws_s3_bucket.data.id
 
   rule {
     object_ownership = "BucketOwnerEnforced"
@@ -114,9 +106,7 @@ resource "aws_s3_bucket_ownership_controls" "data" {
 
 #trivy:ignore:AVD-AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
-  count = var.journey_data_enabled ? 1 : 0
-
-  bucket = aws_s3_bucket.data[0].id
+  bucket = aws_s3_bucket.data.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -126,13 +116,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
 }
 
 data "aws_iam_policy_document" "data_tls_only" {
-  count = var.journey_data_enabled ? 1 : 0
-
   statement {
     sid       = "DenyInsecureTransport"
     effect    = "Deny"
     actions   = ["s3:*"]
-    resources = [aws_s3_bucket.data[0].arn, "${aws_s3_bucket.data[0].arn}/*"]
+    resources = [aws_s3_bucket.data.arn, "${aws_s3_bucket.data.arn}/*"]
 
     principals {
       type        = "*"
@@ -148,10 +136,8 @@ data "aws_iam_policy_document" "data_tls_only" {
 }
 
 resource "aws_s3_bucket_policy" "data" {
-  count = var.journey_data_enabled ? 1 : 0
-
-  bucket     = aws_s3_bucket.data[0].id
-  policy     = data.aws_iam_policy_document.data_tls_only[0].json
+  bucket     = aws_s3_bucket.data.id
+  policy     = data.aws_iam_policy_document.data_tls_only.json
   depends_on = [aws_s3_bucket_public_access_block.data]
 }
 
@@ -159,8 +145,6 @@ resource "aws_s3_bucket_policy" "data" {
 # se revisan desde la consola o la CLI. Cifrado administrado por SQS, sin costo.
 #trivy:ignore:AVD-AWS-0135
 resource "aws_sqs_queue" "quotation_issued" {
-  count = var.journey_data_enabled ? 1 : 0
-
   name                    = local.queue_name
   sqs_managed_sse_enabled = true
 
@@ -173,12 +157,10 @@ resource "aws_sqs_queue" "quotation_issued" {
 # PS-05: nombre del bucket de datos, que leen risk-service y pricing-service. Vive aquí,
 # junto al bucket, para que el parámetro y el recurso nazcan y mueran juntos.
 resource "aws_ssm_parameter" "data_bucket" {
-  count = var.journey_data_enabled ? 1 : 0
-
   name        = "/cfgserver/${var.scenario}/platform/data-bucket"
   description = "PS-05: bucket de datos de referencia del escenario ${var.scenario}."
   type        = "String"
-  value       = aws_s3_bucket.data[0].id
+  value       = aws_s3_bucket.data.id
 
   tags = {
     Name    = "cfgserver-ssm-param-data-bucket-sbx-01"

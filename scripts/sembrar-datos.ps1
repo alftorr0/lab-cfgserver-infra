@@ -9,7 +9,7 @@
   ./scripts/sembrar-datos.ps1 -Scenario pub
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('pub', 'priv')][string]$Scenario
+    [Parameter(Mandatory)][ValidateSet('pub')][string]$Scenario
 )
 $ErrorActionPreference = 'Stop'
 $seeds = Join-Path (Split-Path -Parent $PSScriptRoot) 'seeds'

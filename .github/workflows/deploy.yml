@@ -3,7 +3,7 @@
 # Propósito:   que la infraestructura del laboratorio cambie solo desde el
 #              pipeline, sobre un plan que una persona revisó y aprobó.
 # Cómo encaja: llama a terraform-deploy de lab-cfgserver-workflows, fijado por
-#              SHA del tag v1.2.0, una vez por capa y escenario. Al integrar en
+#              SHA del tag v1.2.0, una vez por capa (escenario pub). Al integrar en
 #              develop recorre 02 -> 03 -> 04; a mano corre la capa que elijas.
 #              Las capas 00 y 01 se aplican desde tu máquina (ADR-005).
 # Referencias: std-github-actions R12, R15 y R16; bitácora ADR-005.
@@ -29,7 +29,7 @@ on:
       scenario:
         description: "Escenario"
         type: choice
-        options: [pub, priv]
+        options: [pub]
       seed:
         description: "Cargar los datos de ejemplo (solo 03-data)"
         type: boolean
@@ -54,7 +54,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
     permissions:
       contents: read
       id-token: write
@@ -75,7 +75,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
     permissions:
       contents: read
       id-token: write
@@ -99,7 +99,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        scenario: ${{ github.event_name == 'push' && fromJSON('["pub","priv"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
+        scenario: ${{ github.event_name == 'push' && fromJSON('["pub"]') || fromJSON(format('["{0}"]', inputs.scenario)) }}
     permissions:
       contents: read
       id-token: write

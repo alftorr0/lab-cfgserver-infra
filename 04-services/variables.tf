@@ -21,12 +21,12 @@ variable "expiration_date" {
 }
 
 variable "scenario" {
-  description = "Escenario del laboratorio: pub (repo de propiedades público) o priv (privado)."
+  description = "Escenario del laboratorio. Solo pub desde ADR-024: el valor se conserva en nombres y llaves de estado."
   type        = string
 
   validation {
-    condition     = contains(["pub", "priv"], var.scenario)
-    error_message = "scenario debe ser pub o priv."
+    condition     = var.scenario == "pub"
+    error_message = "scenario debe ser pub (el escenario priv se retiró, ADR-024)."
   }
 }
 
@@ -47,7 +47,7 @@ variable "enable_execute_command" {
 }
 
 variable "services" {
-  description = "Microservicios del escenario y su versión. El tag es el commit SHA en dev o vX.Y.Z en prd: cambiarlo es desplegar una versión nueva (D6). Cuatro en pub, uno en priv (R13)."
+  description = "Microservicios del escenario y su versión. El tag es el commit SHA en dev o vX.Y.Z en prd: cambiarlo es desplegar una versión nueva (D6)."
   type = map(object({
     image_tag     = string
     desired_count = optional(number, 1)
