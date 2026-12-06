@@ -1,0 +1,8 @@
+# Paso 2 del bootstrap (std-terraform-structure R09). Después del primer apply con
+# estado local, renombra este archivo a backend.tf y ejecuta:
+#   terraform init -backend-config="../environments/lab.tfbackend" `
+#                  -backend-config="key=00-bootstrap/terraform.tfstate" -migrate-state
+# Luego borra el terraform.tfstate local.
+terraform {
+  backend "s3" {}
+}

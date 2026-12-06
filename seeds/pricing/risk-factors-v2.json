@@ -1,0 +1,5 @@
+{
+  "version": "v2",
+  "description": "Factores de riesgo ficticios v2 para el caso CU-TAR-3.",
+  "factors": { "BAJO": 0.95, "MEDIO": 1.10, "ALTO": 1.30 }
+}

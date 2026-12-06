@@ -1,0 +1,30 @@
+# -----------------------------------------------------------------------------
+# Resumen:     valida el Terraform de este repo en cada PR.
+# Propósito:   que ningún cambio de infraestructura llegue a develop o main con
+#              errores de formato, de sintaxis, malas prácticas o hallazgos de
+#              seguridad CRITICAL. No usa credenciales ni toca AWS.
+# Cómo encaja: llama a terraform-validate de lab-cfgserver-workflows, fijado por
+#              SHA del tag v1.6.1. Renovate propone las versiones nuevas por PR.
+# Referencias: std-github-actions R02, R09; std-git-repo-structure 4.4 y 4.6.
+# -----------------------------------------------------------------------------
+name: validate
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+# Sin permisos por defecto; el workflow llamado pide solo contents: read (R01).
+permissions: {}
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    name: Terraform
+    permissions:
+      contents: read
+    uses: alftorr0/lab-cfgserver-workflows/.github/workflows/terraform-validate.yml@998de24f38445d747ee0efe96e55e7b7fd720208 # v1.6.1
+    with:
+      directories: "00-bootstrap 01-platform 02-config-server 03-data 04-services modules/ecs-service"

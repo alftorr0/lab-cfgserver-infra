@@ -1,0 +1,5 @@
+{
+  "version": "v1",
+  "description": "Factores de riesgo ficticios por nivel de riesgo (T-04).",
+  "factors": { "BAJO": 1.00, "MEDIO": 1.10, "ALTO": 1.25 }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "code": "AUTO-01",
+    "name": "Auto Esencial",
+    "currency": "USD",
+    "coverages": ["RESPONSABILIDAD_CIVIL", "ROBO_TOTAL", "PERDIDA_TOTAL"]
+  },
+  {
+    "code": "AUTO-02",
+    "name": "Auto Plus",
+    "currency": "USD",
+    "coverages": ["RESPONSABILIDAD_CIVIL", "ROBO_TOTAL", "PERDIDA_TOTAL", "DANO_PARCIAL", "ASISTENCIA_VIAL"]
+  },
+  {
+    "code": "AUTO-03",
+    "name": "Auto Total",
+    "currency": "USD",
+    "coverages": ["RESPONSABILIDAD_CIVIL", "ROBO_TOTAL", "PERDIDA_TOTAL", "DANO_PARCIAL", "ASISTENCIA_VIAL", "AUTO_REEMPLAZO", "ACCIDENTES_OCUPANTES"]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Actualizaciones de lab-cfgserver-infra. Hereda la configuración común (std-github-actions R17): provider de AWS, imágenes de scripts/ y plugin de tflint ya vienen de ahí.",
+  "extends": [
+    "github>alftorr0/lab-cfgserver-workflows//renovate/default"
+  ],
+  "packageRules": [
+    {
+      "description": "Herramientas de validación: tflint, su plugin y trivy en un solo PR.",
+      "matchDepNames": [
+        "ghcr.io/terraform-linters/tflint",
+        "aquasec/trivy",
+        "terraform-linters/tflint-ruleset-aws"
+      ],
+      "groupName": "herramientas de validación"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Reglas de tflint: las recomendadas de Terraform y las del provider de AWS (std-terraform-structure, sección 6).
+config {
+  call_module_type = "local"
+}
+
+plugin "terraform" {
+  enabled = true
+  preset  = "recommended"
+}
+
+plugin "aws" {
+  enabled = true
+  version = "0.40.0"
+  source  = "github.com/terraform-linters/tflint-ruleset-aws"
+}

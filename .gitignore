@@ -1,0 +1,12 @@
+# Estado, planes y caché de Terraform: pueden contener valores sensibles (std-terraform-structure R26).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+# Los módulos no fijan versión exacta: la fija la capa que los llama (R05).
+modules/**/.terraform.lock.hcl
+# Valores locales que no se versionan (tu IP, overrides de prueba).
+*.auto.tfvars
+.env
