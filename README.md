@@ -92,4 +92,4 @@ Alfonso Torres (`alftorr0`).
 
 - Laboratorio y decisiones: README de `poc-config-server-ecs` (secciones 5, 6.2 y 6.3).
 - Estándares: `std-terraform-structure`, `std-github-actions`, `std-git-repo-structure`.
-- Diagrama del pipeline: `docs/architecture/pipeline-lab.drawio` del laboratorio.
+- Diagrama del pipeline: `docs/diagramas/pipeline-lab.drawio` del laboratorio.
