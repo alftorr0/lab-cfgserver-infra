@@ -9,12 +9,12 @@ variable "name" {
 }
 
 variable "scenario" {
-  description = "Escenario del laboratorio (pub o priv). Va en el nombre del service, del task role y del prefijo de logs."
+  description = "Escenario del laboratorio (pub). Va en el nombre del service, del task role y del prefijo de logs."
   type        = string
 
   validation {
-    condition     = contains(["pub", "priv"], var.scenario)
-    error_message = "scenario debe ser pub o priv."
+    condition     = var.scenario == "pub"
+    error_message = "scenario debe ser pub (el escenario priv se retiró, ADR-024)."
   }
 }
 
@@ -119,7 +119,7 @@ variable "region" {
 }
 
 variable "desired_count" {
-  description = "Tasks deseadas. 1 por defecto; 0 en priv hasta cargar el token (std-terraform-structure R23)."
+  description = "Tasks deseadas. 1 por defecto (std-terraform-structure R23)."
   type        = number
   default     = 1
 

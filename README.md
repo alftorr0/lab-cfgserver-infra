@@ -16,11 +16,11 @@ Las carpetas numeradas son **capas**: cada una agrupa recursos que cambian al mi
 |---|---|---|---|
 | `00-bootstrap/` | El bucket S3 del estado de Terraform | Tú, desde tu máquina, una sola vez | Nunca |
 | `01-platform/` | Repos de ECR, cluster de ECS, namespaces de Service Connect, log groups, security groups, execution role, permissions boundary, proveedor OIDC de GitHub y los cuatro roles del pipeline | Tú, desde tu máquina: crea los roles que el pipeline necesita | Casi nunca |
-| `02-config-server/` | El Config Server del escenario y los parámetros de plataforma PS-01 a PS-04; en `priv`, el secreto vacío del token | `terraform-deploy` (desde T17) | Versión nueva del Config Server |
+| `02-config-server/` | El Config Server del escenario y los parámetros de plataforma PS-01 a PS-04 | `terraform-deploy` (desde T17) | Versión nueva del Config Server |
 | `03-data/` | Tablas de DynamoDB, bucket de datos, cola SQS y PS-05 | `terraform-deploy` | Rara vez: guardan datos |
 | `04-services/` | Los microservicios del escenario, cada uno con su task role | `terraform-deploy` | Cada versión nueva de un servicio |
 | `modules/ecs-service/` | Un servicio de ECS completo: task role, task definition y service | Lo usan 02 y 04 | Con el estándar |
-| `environments/` | `lab.tfbackend` (bucket del estado), `lab.tfvars` (comunes), `platform.tfvars` (capa 01) y `pub.tfvars` / `priv.tfvars` (escenarios) | | Toda diferencia entre escenarios está aquí |
+| `environments/` | `lab.tfbackend` (bucket del estado), `lab.tfvars` (comunes), `platform.tfvars` (capa 01) y `pub.tfvars` (escenario) | | Los valores del escenario están aquí |
 | `seeds/` | Datos de ejemplo: catálogo de productos, lista restrictiva y tabla de factores | `scripts/sembrar-datos.ps1` | Con los experimentos |
 | `scripts/` | `validar.ps1`, `plan.ps1`, `aplicar.ps1` y `sembrar-datos.ps1` | | |
 
@@ -41,7 +41,7 @@ Ejecuta `terraform fmt -check`, `terraform init -backend=false`, `terraform vali
 | Región y fecha de caducidad (`expdate`) | `environments/lab.tfvars` | Igual para todas las capas |
 | Repos de GitHub, ramas que publican imágenes, environment del apply | `environments/platform.tfvars` | Acotan las trust policies de OIDC |
 | Tu IP para llamar al punto de entrada | Variable de entorno `TF_VAR_admin_cidr` | El repo es público: no se versiona |
-| Escenario, repo de propiedades, servicios y tags de imagen | `environments/pub.tfvars` y `priv.tfvars` | Comparar los dos archivos muestra toda la diferencia |
+| Escenario, repo de propiedades, servicios y tags de imagen | `environments/pub.tfvars` | |
 | Bucket del estado | `environments/lab.tfbackend` | El bloque `backend` no admite variables |
 | Token del repo privado | Secrets Manager, cargado por ti con la CLI | Ningún secreto pasa por Terraform: quedaría en el estado |
 
@@ -55,8 +55,6 @@ Nada se aplica sin plan revisado y sin confirmación (std-terraform-structure R2
 2. **01-platform**, desde tu máquina: `$env:TF_VAR_admin_cidr = "<tu IP>/32"`, `./scripts/plan.ps1 -Layer 01-platform`, revisas el resumen y `./scripts/aplicar.ps1 -Layer 01-platform`. Con los ARN que imprime `github_role_arns`, crea en este repo las variables `AWS_ROLE_TF_PLAN`, `AWS_ROLE_TF_APPLY` y `AWS_ROLE_SEED` (no son secretos). Hasta entonces, `deploy.yml` se salta solo. El environment `dev` debe existir antes, con tu usuario como revisor obligatorio y solo la rama `develop` habilitada.
 3. Primer `image-build` de los cinco repos de código (T16) y reemplazo de `pending-t16` por los SHA en `pub.tfvars`.
 4. **02, 03 y 04**, por el pipeline: el merge en `develop` dispara `terraform-deploy`; el job `plan` usa el rol de solo lectura y el job `apply` espera tu aprobación en el environment `dev`. La capa 03 se lanza a mano (`workflow_dispatch` de `deploy.yml`, con la casilla de datos marcada) porque su código ya está en `develop`; después del `apply`, el job `seed` corre `scripts/sembrar-datos.ps1 -Scenario pub` con el rol `ghseed`.
-
-Escenario B: lo mismo con `priv`. `02-config-server` arranca con `config_server_desired_count = 0`; cargas el token con `aws secretsmanager put-secret-value` y subes a 1.
 
 ### Los cuatro roles del pipeline
 
@@ -73,7 +71,7 @@ Escenario B: lo mismo con `priv`. `02-config-server` arranca con `config_server_
 |---|---|---|---|
 | Capa | Carpeta con su propio estado y ritmo de cambio | `04-services` | Un módulo con una sola responsabilidad |
 | Estado | Archivo donde Terraform anota qué creó | `04-services/pub/terraform.tfstate` en S3 | Un `pickle` con la foto de lo que existe |
-| Escenario | Variante del laboratorio con su propio estado | `pub` y `priv` | El mismo script con otro archivo de configuración |
+| Escenario | Variante del laboratorio con su propio estado | `pub` (único desde ADR-024) | El valor se conserva en nombres y llaves de estado |
 | Data source | Consulta de solo lectura a algo que ya existe | `data "aws_ecs_cluster" "main"` | Un `get()` a una API |
 | Permissions boundary | Techo de permisos de un rol: aunque su política diga más, no puede salir de él | `cfgserver-iam-polic-taskboundary-sbx-01` | Un decorador que filtra lo que la función puede hacer |
 | OIDC | GitHub entrega un token temporal que AWS cambia por credenciales de un rol | Los cuatro roles `gh*` | Un login que vence solo |

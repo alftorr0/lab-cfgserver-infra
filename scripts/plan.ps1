@@ -10,7 +10,7 @@
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('01-platform', '02-config-server', '03-data', '04-services')][string]$Layer,
-    [ValidateSet('pub', 'priv')][string]$Scenario
+    [ValidateSet('pub')][string]$Scenario
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -23,7 +23,7 @@ if ($Layer -eq '01-platform') {
     $key = '01-platform/terraform.tfstate'
     $varFiles = @("-var-file=$env_/lab.tfvars", "-var-file=$env_/platform.tfvars")
 } else {
-    if (-not $Scenario) { throw "$Layer necesita -Scenario pub o priv." }
+    if (-not $Scenario) { throw "$Layer necesita -Scenario pub." }
     $key = "$Layer/$Scenario/terraform.tfstate"
     $varFiles = @("-var-file=$env_/lab.tfvars", "-var-file=$env_/$Scenario.tfvars")
 }

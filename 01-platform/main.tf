@@ -81,10 +81,10 @@ resource "aws_ecs_cluster" "main" {
   }
 }
 
-# Un namespace por escenario: el mismo nombre (config-server, product-service) resuelve
-# a servicios distintos en pub y en priv, sin tocar la configuración de la aplicación.
+# Un namespace por escenario. Desde ADR-024 solo existe pub; el for_each se conserva
+# para no cambiar la dirección del recurso ni el nombre que buscan las capas 02 y 04.
 resource "aws_service_discovery_http_namespace" "main" {
-  for_each = toset(["pub", "priv"])
+  for_each = toset(["pub"])
 
   name        = "cfgserver-${each.key}"
   description = "Service Connect del escenario ${each.key} del laboratorio cfgserver."

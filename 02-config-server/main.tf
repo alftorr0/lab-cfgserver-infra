@@ -2,12 +2,11 @@
 # Resumen: el Config Server de un escenario y los parámetros de plataforma que
 #          leen los microservicios.
 # Propósito: poner en marcha a quien sirve la configuración antes que a los
-#            servicios. En el escenario privado también crea el contenedor del
-#            token de Git, sin valor: el valor lo cargas tú (T20).
+#            servicios.
 # Cómo encaja: se aplica después de 01-platform y antes de 03-data y 04-services.
 #              Un estado por escenario: 02-config-server/<escenario>/terraform.tfstate.
 # Referencias: README del laboratorio, sección 6.2; matriz-parametros, PS-01 a PS-04,
-#              TD-11, TD-12, S-01 y CS-04.
+#              TD-11 y CS-04.
 # -----------------------------------------------------------------------------
 
 data "aws_ecr_repository" "config_server" {
@@ -35,23 +34,6 @@ resource "aws_ssm_parameter" "platform" {
   }
 }
 
-# S-01: solo el contenedor del secreto. Terraform nunca crea su versión, porque todo
-# valor que maneja queda en el estado (std-terraform-structure R18).
-# Cifrado con la llave administrada por AWS; KMS propio queda fuera del laboratorio.
-#trivy:ignore:AVD-AWS-0098
-resource "aws_secretsmanager_secret" "git_token" {
-  count = var.private_repo ? 1 : 0
-
-  name                    = "cfgserver/${var.scenario}/git-token"
-  description             = "Token de solo lectura del repo de propiedades privado. El valor se carga por CLI (T20)."
-  recovery_window_in_days = 0 # Laboratorio: el destroy de T24 lo borra sin espera.
-
-  tags = {
-    Name    = "cfgserver-smgr-secre-gittoken-sbx-01"
-    context = "cfgsv-${var.scenario}"
-  }
-}
-
 module "config_server" {
   source = "../modules/ecs-service"
 
@@ -63,15 +45,8 @@ module "config_server" {
   # El Config Server no expone readiness como grupo propio; basta el health general.
   health_check_path = "/actuator/health"
 
-  # TD-11 y TD-12: qué repo lee y, en el escenario privado, con qué usuario.
-  environment = merge(
-    { SPRING_CLOUD_CONFIG_SERVER_GIT_URI = var.properties_repo_url },
-    var.private_repo ? { SPRING_CLOUD_CONFIG_SERVER_GIT_USERNAME = var.git_username } : {},
-  )
-  # CS-05: el token llega por secrets de la task definition, nunca por environment.
-  secrets = var.private_repo ? {
-    SPRING_CLOUD_CONFIG_SERVER_GIT_PASSWORD = aws_secretsmanager_secret.git_token[0].arn
-  } : {}
+  # TD-11: el repo de propiedades es público y se lee sin credenciales (ADR-024).
+  environment = { SPRING_CLOUD_CONFIG_SERVER_GIT_URI = var.properties_repo_url }
 
   # El Config Server no llama a ninguna API de AWS: su task role no tiene permisos.
   task_policy_json = null

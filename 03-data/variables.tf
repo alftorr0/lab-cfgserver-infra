@@ -21,16 +21,11 @@ variable "expiration_date" {
 }
 
 variable "scenario" {
-  description = "Escenario del laboratorio: pub (repo de propiedades público) o priv (privado)."
+  description = "Escenario del laboratorio. Solo pub desde ADR-024: el valor se conserva en nombres y llaves de estado."
   type        = string
 
   validation {
-    condition     = contains(["pub", "priv"], var.scenario)
-    error_message = "scenario debe ser pub o priv."
+    condition     = var.scenario == "pub"
+    error_message = "scenario debe ser pub (el escenario priv se retiró, ADR-024)."
   }
-}
-
-variable "journey_data_enabled" {
-  description = "true en el escenario público: crea la tabla de cotizaciones, el bucket de datos, la cola y PS-05. El escenario privado solo tiene la tabla de productos (R13)."
-  type        = bool
 }

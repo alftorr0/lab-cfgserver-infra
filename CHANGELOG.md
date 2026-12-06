@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 
 ## [Sin publicar]
 
+### Eliminado
+
+- 06/12/2026: escenario `priv` (ADR-024 del laboratorio): `priv.tfvars`, el secreto `cfgserver/priv/git-token`, las variables `private_repo`, `git_username` y `journey_data_enabled`, el namespace `cfgserver-priv` y la opción `priv` de `deploy.yml` y de los scripts. `scenario` solo admite `pub` y se conserva para no cambiar nombres ni llaves de estado.
+
 ### Agregado
 
 - 01/12/2026: capas 00-bootstrap a 04-services, módulo ecs-service, escenarios pub y priv, datos de ejemplo y scripts de validación, plan, aplicación y carga de datos (T05). Solo validado en local; nada aplicado en AWS.
