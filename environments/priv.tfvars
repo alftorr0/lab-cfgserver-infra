@@ -1,4 +1,4 @@
-# Escenario B: repo de propiedades privado, solo con product-service (README, sección 3.1).
+# Escenario B: repo de propiedades privado, solo con product-service (design.md del laboratorio, sección 1.1).
 scenario           = "priv"
 availability_zones = ["us-east-1a", "us-east-1b"]
 spring_profile     = "dev"

@@ -19,7 +19,7 @@ variable "scenario" {
 }
 
 variable "context_tag" {
-  description = "Valor de la tag context del componente y escenario, máximo 15 caracteres (README, sección 6.3)."
+  description = "Valor de la tag context del componente y escenario, máximo 15 caracteres (design.md del laboratorio, sección 3.3)."
   type        = string
 
   validation {
